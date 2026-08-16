@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Keuangan & Stok - Jagal Ayam Ar-Royan</title>
+    <!-- Tailwind CSS untuk Desain Profesional -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS untuk Export Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- FontAwesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Menghilangkan Navbar Bawaan Blogger di bagian atas */
+    #navbar-iframe, .navbar {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+    }
+    
+    /* Menghilangkan Header Bawaan Template (Judul & Deskripsi Blog) */
+    .header-inner, .header.section, header#header {
+        display: none !important;
+    }
+</style>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#047857">
+</head>
+<body class="bg-slate-100 font-sans text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-emerald-700 text-white shadow-md">
+        <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <i class="fa-solid fa-store"></i> <span id="brandTitle">Jagal Ayam Potong Ar-Royan</span>
+            </h1>
+            <p class="text-sm bg-emerald-800 px-3 py-1 rounded-full mt-2 md:mt-0">Sistem Manajemen Keuangan & Stok Terintegrasi</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-6 space-y-6">
+
+        <!-- Dashboard Ringkasan -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-xl shadow border-l-4 border-emerald-500">
+                <p class="text-xs text-slate-500 font-semibold uppercase">Total Sisa Stok Ayam</p>
+                <h3 id="statSisaStok" class="text-2xl font-bold text-slate-700">0 Ekor</h3>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow border-l-4 border-blue-500">
+                <p class="text-xs text-slate-500 font-semibold uppercase">Saldo Kas Saat Ini</p>
+                <h3 id="statKas" class="text-2xl font-bold text-blue-600">Rp 0</h3>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow border-l-4 border-amber-500">
+                <p class="text-xs text-slate-500 font-semibold uppercase">Piutang Konsumen</p>
+                <h3 id="statPiutang" class="text-2xl font-bold text-amber-600">Rp 0</h3>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow border-l-4 border-red-500">
+                <p class="text-xs text-slate-500 font-semibold uppercase">Utang Supplier</p>
+                <h3 id="statUtang" class="text-2xl font-bold text-red-600">Rp 0</h3>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi & Navigasi Tab -->
+        <div class="bg-white p-4 rounded-xl shadow flex flex-wrap gap-2 justify-between items-center">
+            <div class="flex flex-wrap gap-2">
+                <button onclick="switchTab('pemasukan')" id="btn-pemasukan" class="px-4 py-2 bg-emerald-600 text-white rounded-lg font-medium text-sm transition">Pemasukan / Penjualan</button>
+                <button onclick="switchTab('pengeluaran')" id="btn-pengeluaran" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg font-medium text-sm transition">Pengeluaran & Stok Masuk</button>
+                <button onclick="switchTab('rekap')" id="btn-rekap" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg font-medium text-sm transition">Rekapitulasi & Laba</button>
+                <button onclick="switchTab('pengaturan')" id="btn-pengaturan" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg font-medium text-sm transition">Pengaturan & Backup</button>
+            </div>
+            <button onclick="exportExcel()" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                <i class="fa-solid fa-file-excel"></i> Download Excel Rekap
+            </button>
+        </div>
+
+        <!-- KONTEN TAB 1: PEMASUKAN / PENJUALAN -->
+        <section id="tab-pemasukan" class="space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow">
+                <h3 class="text-lg font-bold mb-4 text-emerald-700 border-b pb-2"><i class="fa-solid fa-cart-plus"></i> Input Penjualan Ayam & Pemasukan</h3>
+                <form id="formPemasukan" onsubmit="tambahPemasukan(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Tanggal</label>
+                        <input type="date" id="p_tanggal" required class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Nama Pembeli / Pelanggan</label>
+                        <input type="text" id="p_nama" placeholder="Contoh: Warung Pak Budi" required class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Jumlah Ekor</label>
+                        <input type="number" id="p_ekor" placeholder="0" min="1" required class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Berat Total (Kg)</label>
+                        <input type="number" step="0.1" id="p_kilo" placeholder="0.0" min="0.1" oninput="hitungTotalPemasukan()" required class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Harga Jual per Kg (Rp)</label>
+                        <input type="number" id="p_harga" placeholder="0" oninput="hitungTotalPemasukan()" required class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Total Harga Keseluruhan (Otomatis)</label>
+                        <input type="number" id="p_total" placeholder="0" required class="w-full border bg-slate-50 rounded-lg p-2 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Status Pembayaran</label>
+                        <select id="p_status_bayar" onchange="toggleCicilan('p')" class="w-full border rounded-lg p-2 text-sm">
+                            <option value="Lunas">Lunas (Bayar Langsung)</option>
+                            <option value="Belum Lunas">Belum Lunas / Berutang</option>
+                            <option value="Dicicil">Dicicil</option>
+                        </select>
+                    </div>
+                    <div id="wrapper_p_bayar_awal" class="hidden">
+                        <label class="block text-xs font-semibold mb-1">Jumlah Dibayar / DP (Rp)</label>
+                        <input type="number" id="p_bayar_awal" placeholder="0" class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-semibold mb-1">Keterangan Tambahan</label>
+                        <input type="text" id="p_ket" placeholder="Catatan khusus transaksi..." class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div class="md:col-span-3">
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg transition">Simpan Pemasukan</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tabel Data Pemasukan -->
+            <div class="bg-white p-6 rounded-xl shadow overflow-x-auto">
+                <h3 class="text-lg font-bold mb-4 text-slate-700">Daftar Pemasukan & Piutang Konsumen</h3>
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-200 text-slate-700 uppercase text-xs">
+                            <th class="p-3">Tanggal</th>
+                            <th class="p-3">Pelanggan</th>
+                            <th class="p-3">Ekor / Kg</th>
+                            <th class="p-3">Total Harga</th>
+                            <th class="p-3">Status</th>
+                            <th class="p-3">Terbayar</th>
+                            <th class="p-3">Sisa Piutang</th>
+                            <th class="p-3">Keterangan</th>
+                            <th class="p-3">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelPemasukanBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- KONTEN TAB 2: PENGELUARAN & STOK MASUK -->
+        <section id="tab-pengeluaran" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow">
+                <h3 class="text-lg font-bold mb-4 text-rose-700 border-b pb-2"><i class="fa-solid fa-file-invoice-dollar"></i> Input Stok Masuk & Pengeluaran Operasional</h3>
+                <form id="formPengeluaran" onsubmit="tambahPengeluaran(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Tanggal</label>
+                        <input type="date" id="ex_tanggal" required class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Kategori Pengeluaran</label>
+                        <select id="ex_kategori" onchange="toggleFormStok()" class="w-full border rounded-lg p-2 text-sm">
+                            <option value="Stok Ayam Masuk">Stok Ayam Masuk (Supplier)</option>
+                            <option value="Gaji Karyawan">Gaji Karyawan</option>
+                            <option value="Uang Makan">Uang Makan</option>
+                            <option value="Akomodasi & Transport">Akomodasi & Transport</option>
+                            <option value="Listrik & Air">Listrik & Air</option>
+                            <option value="Lainnya">Pengeluaran Lainnya</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Nama / Keterangan Pihak</label>
+                        <input type="text" id="ex_nama" placeholder="Contoh: H. Ahmad (Supplier)" required class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    
+                    <!-- Khusus Stok Ayam -->
+                    <div id="fieldStokAyam" class="contents">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Jumlah Ekor (Masuk)</label>
+                            <input type="number" id="ex_ekor" placeholder="0" min="1" class="w-full border rounded-lg p-2 text-sm stok-field" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Berat Total (Kg)</label>
+                            <input type="number" step="0.1" id="ex_kilo" placeholder="0.0" min="0.1" oninput="hitungTotalPengeluaran()" class="w-full border rounded-lg p-2 text-sm stok-field" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Harga Beli per Kg (Rp)</label>
+                            <input type="number" id="ex_harga" placeholder="0" oninput="hitungTotalPengeluaran()" class="w-full border rounded-lg p-2 text-sm stok-field" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Total Nominal Pengeluaran (Rp)</label>
+                        <input type="number" id="ex_total" placeholder="0" required class="w-full border rounded-lg p-2 text-sm font-bold">
+                    </div>
+                    <div id="wrapperStatusSupplier" class="contents">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Sistem Pembayaran Supplier</label>
+                            <select id="ex_status_bayar" onchange="toggleCicilan('ex')" class="w-full border rounded-lg p-2 text-sm">
+                                <option value="Lunas">Lunas (Langsung Dibayar)</option>
+                                <option value="Belum Lunas">Belum Lunas (Tempo)</option>
+                                <option value="Dicicil">Dicicil</option>
+                            </select>
+                        </div>
+                        <div id="wrapper_ex_bayar_awal" class="hidden">
+                            <label class="block text-xs font-semibold mb-1">Sudah Dibayar / DP (Rp)</label>
+                            <input type="number" id="ex_bayar_awal" placeholder="0" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-semibold mb-1">Keterangan Rinci</label>
+                        <input type="text" id="ex_ket" placeholder="Catatan tambahan..." class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div class="md:col-span-3">
+                        <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2 rounded-lg transition">Simpan Pengeluaran</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tabel Data Pengeluaran -->
+            <div class="bg-white p-6 rounded-xl shadow overflow-x-auto">
+                <h3 class="text-lg font-bold mb-4 text-slate-700">Daftar Pengeluaran, Gaji & Utang Supplier</h3>
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-200 text-slate-700 uppercase text-xs">
+                            <th class="p-3">Tanggal</th>
+                            <th class="p-3">Kategori</th>
+                            <th class="p-3">Penerima / Supplier</th>
+                            <th class="p-3">Detail (Ekor/Kg)</th>
+                            <th class="p-3">Total Nominal</th>
+                            <th class="p-3">Status Bayar</th>
+                            <th class="p-3">Terbayar</th>
+                            <th class="p-3">Sisa Utang</th>
+                            <th class="p-3">Keterangan</th>
+                            <th class="p-3">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelPengeluaranBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- KONTEN TAB 3: REKAPITULASI & LABA -->
+        <section id="tab-rekap" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-700 mb-2">Filter Laporan & Rekap</h3>
+                    <p class="text-xs text-slate-500">Pilih rentang atau periode laporan untuk melihat kalkulasi laba bersih otomatis.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Periode Rekapitulasi</label>
+                    <select id="filterPeriode" onchange="renderRekapitulasi()" class="w-full border rounded-lg p-2 text-sm">
+                        <option value="semua">Semua Waktu (Keseluruhan)</option>
+                        <option value="harian">Hari Ini</option>
+                        <option value="mingguan">7 Hari Terakhir</option>
+                        <option value="bulanan">Bulan Ini</option>
+                    </select>
+                </div>
+                <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200 text-right">
+                    <p class="text-xs text-emerald-700 font-semibold uppercase">Estimasi Laba Bersih</p>
+                    <h3 id="rekapLaba" class="text-2xl font-bold text-emerald-800">Rp 0</h3>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow">
+                    <h4 class="font-bold text-emerald-700 mb-3 border-b pb-2">Ringkasan Pemasukan Terpilih</h4>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between"><span>Total Ekor Terjual:</span> <span id="rekapTotalEkorKeluar" class="font-bold">0 Ekor</span></div>
+                        <div class="flex justify-between"><span>Total Berat Terjual:</span> <span id="rekapTotalKiloKeluar" class="font-bold">0 Kg</span></div>
+                        <div class="flex justify-between"><span>Total Pendapatan Kotor:</span> <span id="rekapTotalBruto" class="font-bold text-emerald-600">Rp 0</span></div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow">
+                    <h4 class="font-bold text-rose-700 mb-3 border-b pb-2">Ringkasan Pengeluaran Terpilih</h4>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between"><span>Total Ayam Masuk:</span> <span id="rekapTotalEkorMasuk" class="font-bold">0 Ekor</span></div>
+                        <div class="flex justify-between"><span>Biaya Pembelian Ayam:</span> <span id="rekapTotalBeliAyam" class="font-bold">Rp 0</span></div>
+                        <div class="flex justify-between"><span>Biaya Operasional & Gaji:</span> <span id="rekapTotalOperasional" class="font-bold text-rose-600">Rp 0</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KONTEN TAB 4: PENGATURAN & BACKUP DATA -->
+        <section id="tab-pengaturan" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow space-y-6">
+                <div>
+                    <h3 class="text-lg font-bold mb-4 text-emerald-700 border-b pb-2"><i class="fa-solid fa-gear"></i> Pengaturan Saldo Awal & Stok Awal Usaha</h3>
+                    <form id="formPengaturan" onsubmit="simpanPengaturan(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Nama Usaha</label>
+                            <input type="text" id="set_nama" required class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Nama Pemilik</label>
+                            <input type="text" id="set_pemilik" required class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Saldo Awal Kas (Rp)</label>
+                            <input type="number" id="set_kas" required class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Stok Awal Ayam (Ekor)</label>
+                            <input type="number" id="set_stok" required class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div class="md:col-span-2">
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg transition">Simpan Pengaturan</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Bagian Backup & Restore Data -->
+                <div class="border-t pt-6">
+                    <h3 class="text-lg font-bold mb-2 text-blue-700"><i class="fa-solid fa-database"></i> Backup & Restore Data Sistem</h3>
+                    <p class="text-xs text-slate-500 mb-4">Amankan seluruh data transaksi Anda dengan mengunduh file cadangan secara berkala, atau pulihkan data dari file JSON sebelumnya.</p>
+                    <div class="flex flex-wrap gap-4">
+                        <button onclick="backupDataJSON()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                            <i class="fa-solid fa-download"></i> Download Backup (JSON)
+                        </button>
+                        <label class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition cursor-pointer">
+                            <i class="fa-solid fa-upload"></i> Restore Data (JSON)
+                            <input type="file" id="fileRestore" accept=".json" onchange="restoreDataJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Pelunasan Cicilan -->
+    <div id="modalPelunasan" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white p-6 rounded-xl w-full max-w-md shadow-lg space-y-4">
+            <h3 class="text-lg font-bold text-slate-700">Pelunasan / Cicilan Pembayaran</h3>
+            <input type="hidden" id="pelunasanId">
+            <input type="hidden" id="pelunasanTipe">
+            <div>
+                <label class="block text-xs font-semibold mb-1">Tambah Nominal Bayar (Rp)</label>
+                <input type="number" id="tambahBayarNominal" placeholder="0" class="w-full border rounded-lg p-2 text-sm">
+            </div>
+            <div class="flex gap-2 justify-end">
+                <button onclick="tutupModalPelunasan()" class="px-4 py-2 bg-slate-200 rounded-lg text-sm font-medium">Batal</button>
+                <button onclick="prosesPelunasan()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium">Simpan Pelunasan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logika Sistem -->
+    <script>
+        let dataPemasukan = JSON.parse(localStorage.getItem('ar_pemasukan')) || [];
+        let dataPengeluaran = JSON.parse(localStorage.getItem('ar_pengeluaran')) || [];
+        let pengaturan = JSON.parse(localStorage.getItem('ar_pengaturan')) || {
+            nama: "Jagal Ayam Potong Ar-Royan",
+            pemilik: "Hasan Komarudin, S.Pd",
+            kasAwal: 10000000,
+            stokAwal: 50
+        };
+
+        document.getElementById('brandTitle').innerText = pengaturan.nama;
+        document.getElementById('set_nama').value = pengaturan.nama;
+        document.getElementById('set_pemilik').value = pengaturan.pemilik;
+        document.getElementById('set_kas').value = pengaturan.kasAwal;
+        document.getElementById('set_stok').value = pengaturan.stokAwal;
+
+        document.getElementById('p_tanggal').valueAsDate = new Date();
+        document.getElementById('ex_tanggal').valueAsDate = new Date();
+
+        function simpanKeStorage() {
+            localStorage.setItem('ar_pemasukan', JSON.stringify(dataPemasukan));
+            localStorage.setItem('ar_pengeluaran', JSON.stringify(dataPengeluaran));
+            localStorage.setItem('ar_pengaturan', JSON.stringify(pengaturan));
+            refreshAplikasi();
+        }
+
+        function simpanPengaturan(e) {
+            e.preventDefault();
+            pengaturan.nama = document.getElementById('set_nama').value;
+            pengaturan.pemilik = document.getElementById('set_pemilik').value;
+            pengaturan.kasAwal = parseFloat(document.getElementById('set_kas').value) || 0;
+            pengaturan.stokAwal = parseInt(document.getElementById('set_stok').value) || 0;
+            simpanKeStorage();
+            alert('Pengaturan berhasil diperbarui!');
+        }
+
+        // Fungsi Backup Data ke JSON
+        function backupDataJSON() {
+            const backupObj = {
+                pengaturan: pengaturan,
+                pemasukan: dataPemasukan,
+                pengeluaran: dataPengeluaran,
+                tanggalBackup: new Date().toISOString()
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Backup_ArRoyan_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        // Fungsi Restore Data dari JSON
+        function restoreDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsedData = JSON.parse(e.target.result);
+                    if (parsedData.pemasukan && parsedData.pengeluaran && parsedData.pengaturan) {
+                        if (confirm("Peringatan: Data saat ini akan ditimpa dengan data cadangan. Lanjutkan proses pemulihan (restore)?")) {
+                            dataPemasukan = parsedData.pemasukan;
+                            dataPengeluaran = parsedData.pengeluaran;
+                            pengaturan = parsedData.pengaturan;
+
+                            document.getElementById('brandTitle').innerText = pengaturan.nama;
+                            document.getElementById('set_nama').value = pengaturan.nama;
+                            document.getElementById('set_pemilik').value = pengaturan.pemilik;
+                            document.getElementById('set_kas').value = pengaturan.kasAwal;
+                            document.getElementById('set_stok').value = pengaturan.stokAwal;
+
+                            simpanKeStorage();
+                            alert("Data berhasil dipulihkan (restore) dengan sukses!");
+                        }
+                    } else {
+                        alert("Format file cadangan JSON tidak valid!");
+                    }
+                } catch (error) {
+                    alert("Terjadi kesalahan saat membaca file JSON.");
+                    console.error(error);
+                }
+                event.target.value = ""; // Reset input file
+            };
+            reader.readAsText(file);
+        }
+
+        function switchTab(tab) {
+            ['pemasukan', 'pengeluaran', 'rekap', 'pengaturan'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                document.getElementById(`btn-${t}`).className = "px-4 py-2 bg-slate-200 text-slate-700 rounded-lg font-medium text-sm transition";
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            document.getElementById(`btn-${tab}`).className = `px-4 py-2 text-white rounded-lg font-medium text-sm transition ${tab === 'pemasukan' ? 'bg-emerald-600' : tab === 'pengeluaran' ? 'bg-rose-600' : tab === 'rekap' ? 'bg-blue-600' : 'bg-purple-600'}`;
+            if(tab === 'rekap') renderRekapitulasi();
+        }
+
+        function hitungTotalPemasukan() {
+            const kilo = parseFloat(document.getElementById('p_kilo').value) || 0;
+            const harga = parseFloat(document.getElementById('p_harga').value) || 0;
+            document.getElementById('p_total').value = Math.round(kilo * harga);
+        }
+
+        function hitungTotalPengeluaran() {
+            const kat = document.getElementById('ex_kategori').value;
+            if(kat === 'Stok Ayam Masuk') {
+                const kilo = parseFloat(document.getElementById('ex_kilo').value) || 0;
+                const harga = parseFloat(document.getElementById('ex_harga').value) || 0;
+                document.getElementById('ex_total').value = Math.round(kilo * harga);
+            }
+        }
+
+        function toggleCicilan(tipe) {
+            const status = document.getElementById(`${tipe}_status_bayar`).value;
+            const wrapper = document.getElementById(`wrapper_${tipe}_bayar_awal`);
+            if (status === 'Dicicil') wrapper.classList.remove('hidden');
+            else wrapper.classList.add('hidden');
+        }
+
+        function toggleFormStok() {
+            const kat = document.getElementById('ex_kategori').value;
+            const fieldStok = document.getElementById('fieldStokAyam');
+            const statusSupplier = document.getElementById('wrapperStatusSupplier');
+            const stokFields = document.querySelectorAll('.stok-field');
+            
+            if (kat === 'Stok Ayam Masuk') {
+                fieldStok.classList.remove('hidden');
+                statusSupplier.classList.remove('hidden');
+                stokFields.forEach(el => el.setAttribute('required', 'true'));
+            } else {
+                fieldStok.classList.add('hidden');
+                statusSupplier.classList.add('hidden');
+                stokFields.forEach(el => el.removeAttribute('required'));
+            }
+        }
+
+        function tambahPemasukan(e) {
+            e.preventDefault();
+            const total = parseFloat(document.getElementById('p_total').value) || 0;
+            const status = document.getElementById('p_status_bayar').value;
+            let bayarAwal = total;
+
+            if (status === 'Belum Lunas') bayarAwal = 0;
+            else if (status === 'Dicicil') bayarAwal = parseFloat(document.getElementById('p_bayar_awal').value) || 0;
+
+            const item = {
+                id: Date.now(),
+                tanggal: document.getElementById('p_tanggal').value,
+                nama: document.getElementById('p_nama').value,
+                ekor: parseInt(document.getElementById('p_ekor').value),
+                kilo: parseFloat(document.getElementById('p_kilo').value),
+                harga: parseFloat(document.getElementById('p_harga').value),
+                total: total,
+                status: status,
+                terbayar: bayarAwal,
+                ket: document.getElementById('p_ket').value
+            };
+
+            dataPemasukan.push(item);
+            simpanKeStorage();
+            document.getElementById('formPemasukan').reset();
+            document.getElementById('p_tanggal').valueAsDate = new Date();
+        }
+
+        function tambahPengeluaran(e) {
+            e.preventDefault();
+            const kat = document.getElementById('ex_kategori').value;
+            let ekor = 0, kilo = 0, harga = 0, total = 0, status = 'Lunas', bayarAwal = 0;
+
+            if (kat === 'Stok Ayam Masuk') {
+                ekor = parseInt(document.getElementById('ex_ekor').value) || 0;
+                kilo = parseFloat(document.getElementById('ex_kilo').value) || 0;
+                harga = parseFloat(document.getElementById('ex_harga').value) || 0;
+                total = parseFloat(document.getElementById('ex_total').value) || 0;
+                status = document.getElementById('ex_status_bayar').value;
+                if (status === 'Belum Lunas') bayarAwal = 0;
+                else if (status === 'Dicicil') bayarAwal = parseFloat(document.getElementById('ex_bayar_awal').value) || 0;
+                else bayarAwal = total;
+            } else {
+                total = parseFloat(document.getElementById('ex_total').value) || 0;
+                bayarAwal = total;
+            }
+
+            const item = {
+                id: Date.now(),
+                tanggal: document.getElementById('ex_tanggal').value,
+                kategori: kat,
+                nama: document.getElementById('ex_nama').value,
+                ekor: ekor,
+                kilo: kilo,
+                harga: harga,
+                total: total,
+                status: status,
+                terbayar: bayarAwal,
+                ket: document.getElementById('ex_ket').value
+            };
+
+            dataPengeluaran.push(item);
+            simpanKeStorage();
+            document.getElementById('formPengeluaran').reset();
+            document.getElementById('ex_tanggal').valueAsDate = new Date();
+            toggleFormStok();
+        }
+
+        function refreshAplikasi() {
+            let htmlP = '';
+            let totalPiutang = 0;
+            let totalMasukEkor = 0, totalKeluarEkor = 0;
+            let totalKasMasuk = pengaturan.kasAwal;
+            let totalKasKeluar = 0;
+
+            dataPemasukan.forEach(item => {
+                totalKeluarEkor += item.ekor;
+                totalKasMasuk += item.terbayar;
+                let sisaPiutang = item.total - item.terbayar;
+                if(item.status !== 'Lunas') totalPiutang += sisaPiutang;
+
+                htmlP += `
+                    <tr>
+                        <td class="p-3">${item.tanggal}</td>
+                        <td class="p-3 font-semibold">${item.nama}</td>
+                        <td class="p-3">${item.ekor} ekor / ${item.kilo} Kg</td>
+                        <td class="p-3 font-bold text-emerald-600">${formatRupiah(item.total)}</td>
+                        <td class="p-3"><span class="px-2 py-1 rounded text-xs ${item.status === 'Lunas' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}">${item.status}</span></td>
+                        <td class="p-3">${formatRupiah(item.terbayar)}</td>
+                        <td class="p-3 font-bold text-amber-600">${formatRupiah(sisaPiutang)}</td>
+                        <td class="p-3 text-slate-500">${item.ket || '-'}</td>
+                        <td class="p-3 flex gap-2">
+                            ${item.status !== 'Lunas' ? `<button onclick="bukaModalPelunasan(${item.id}, 'pemasukan')" class="text-blue-600 hover:underline text-xs font-semibold"><i class="fa-solid fa-wallet"></i> Bayar</button>` : ''}
+                            <button onclick="hapusData(${item.id}, 'pemasukan')" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+            document.getElementById('tabelPemasukanBody').innerHTML = htmlP || `<tr><td colspan="9" class="text-center p-4 text-slate-400">Belum ada data pemasukan.</td></tr>`;
+
+            let htmlEx = '';
+            let totalUtangSupplier = 0;
+
+            dataPengeluaran.forEach(item => {
+                totalKasKeluar += item.terbayar;
+                let sisaUtangSup = 0;
+                if(item.kategori === 'Stok Ayam Masuk') {
+                    totalMasukEkor += item.ekor;
+                    sisaUtangSup = item.total - item.terbayar;
+                    if(item.status !== 'Lunas') totalUtangSupplier += sisaUtangSup;
+                }
+
+                htmlEx += `
+                    <tr>
+                        <td class="p-3">${item.tanggal}</td>
+                        <td class="p-3 font-semibold">${item.kategori}</td>
+                        <td class="p-3">${item.nama}</td>
+                        <td class="p-3">${item.ekor ? item.ekor + ' ekor / ' + item.kilo + ' Kg' : '-'}</td>
+                        <td class="p-3 font-bold text-rose-600">${formatRupiah(item.total)}</td>
+                        <td class="p-3"><span class="px-2 py-1 rounded text-xs ${item.status === 'Lunas' || item.kategori !== 'Stok Ayam Masuk' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${item.kategori === 'Stok Ayam Masuk' ? item.status : 'Lunas'}</span></td>
+                        <td class="p-3">${formatRupiah(item.terbayar)}</td>
+                        <td class="p-3 font-bold text-red-600">${item.kategori === 'Stok Ayam Masuk' ? formatRupiah(sisaUtangSup) : 'Rp 0'}</td>
+                        <td class="p-3 text-slate-500">${item.ket || '-'}</td>
+                        <td class="p-3 flex gap-2">
+                            ${item.kategori === 'Stok Ayam Masuk' && item.status !== 'Lunas' ? `<button onclick="bukaModalPelunasan(${item.id}, 'pengeluaran')" class="text-blue-600 hover:underline text-xs font-semibold"><i class="fa-solid fa-wallet"></i> Bayar</button>` : ''}
+                            <button onclick="hapusData(${item.id}, 'pengeluaran')" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+            document.getElementById('tabelPengeluaranBody').innerHTML = htmlEx || `<tr><td colspan="10" class="text-center p-4 text-slate-400">Belum ada data pengeluaran.</td></tr>`;
+
+            let sisaStok = pengaturan.stokAwal + totalMasukEkor - totalKeluarEkor;
+            let saldoKas = totalKasMasuk - totalKasKeluar;
+
+            document.getElementById('statSisaStok').innerText = `${sisaStok} Ekor`;
+            document.getElementById('statKas').innerText = formatRupiah(saldoKas);
+            document.getElementById('statPiutang').innerText = formatRupiah(totalPiutang);
+            document.getElementById('statUtang').innerText = formatRupiah(totalUtangSupplier);
+        }
+
+        function hapusData(id, tipe) {
+            if(confirm('Yakin ingin menghapus data ini?')) {
+                if(tipe === 'pemasukan') dataPemasukan = dataPemasukan.filter(x => x.id !== id);
+                else dataPengeluaran = dataPengeluaran.filter(x => x.id !== id);
+                simpanKeStorage();
+            }
+        }
+
+        function bukaModalPelunasan(id, tipe) {
+            document.getElementById('pelunasanId').value = id;
+            document.getElementById('pelunasanTipe').value = tipe;
+            document.getElementById('modalPelunasan').classList.remove('hidden');
+        }
+
+        function tutupModalPelunasan() {
+            document.getElementById('modalPelunasan').classList.add('hidden');
+            document.getElementById('tambahBayarNominal').value = '';
+        }
+
+        function prosesPelunasan() {
+            const id = parseInt(document.getElementById('pelunasanId').value);
+            const tipe = document.getElementById('pelunasanTipe').value;
+            const tambahan = parseFloat(document.getElementById('tambahBayarNominal').value) || 0;
+
+            let targetArray = tipe === 'pemasukan' ? dataPemasukan : dataPengeluaran;
+            let item = targetArray.find(x => x.id === id);
+            if(item) {
+                item.terbayar += tambahan;
+                if(item.terbayar >= item.total) {
+                    item.terbayar = item.total;
+                    item.status = 'Lunas';
+                } else {
+                    item.status = 'Dicicil';
+                }
+            }
+            simpanKeStorage();
+            tutupModalPelunasan();
+        }
+
+        function renderRekapitulasi() {
+            const filter = document.getElementById('filterPeriode').value;
+            const now = new Date();
+
+            let filterFunc = item => {
+                const tgl = new Date(item.tanggal);
+                if(filter === 'harian') return tgl.toDateString() === now.toDateString();
+                if(filter === 'mingguan') return (now - tgl) / (1000 * 60 * 60 * 24) <= 7;
+                if(filter === 'bulanan') return tgl.getMonth() === now.getMonth() && tgl.getFullYear() === now.getFullYear();
+                return true;
+            };
+
+            let filteredP = dataPemasukan.filter(filterFunc);
+            let filteredEx = dataPengeluaran.filter(filterFunc);
+
+            let totalEkorKeluar = filteredP.reduce((a, c) => a + c.ekor, 0);
+            let totalKiloKeluar = filteredP.reduce((a, c) => a + c.kilo, 0);
+            let totalBruto = filteredP.reduce((a, c) => a + c.total, 0);
+
+            let totalEkorMasuk = filteredEx.filter(x => x.kategori === 'Stok Ayam Masuk').reduce((a, c) => a + c.ekor, 0);
+            let totalBeliAyam = filteredEx.filter(x => x.kategori === 'Stok Ayam Masuk').reduce((a, c) => a + c.total, 0);
+            let totalOperasional = filteredEx.filter(x => x.kategori !== 'Stok Ayam Masuk').reduce((a, c) => a + c.total, 0);
+
+            let labaBersih = totalBruto - (totalBeliAyam + totalOperasional);
+
+            document.getElementById('rekapTotalEkorKeluar').innerText = `${totalEkorKeluar} Ekor`;
+            document.getElementById('rekapTotalKiloKeluar').innerText = `${totalKiloKeluar.toFixed(1)} Kg`;
+            document.getElementById('rekapTotalBruto').innerText = formatRupiah(totalBruto);
+            document.getElementById('rekapTotalEkorMasuk').innerText = `${totalEkorMasuk} Ekor`;
+            document.getElementById('rekapTotalBeliAyam').innerText = formatRupiah(totalBeliAyam);
+            document.getElementById('rekapTotalOperasional').innerText = formatRupiah(totalOperasional);
+            document.getElementById('rekapLaba').innerText = formatRupiah(labaBersih);
+        }
+
+        function exportExcel() {
+            let wb = XLSX.utils.book_new();
+            let wsPData = [["ID", "Tanggal", "Pelanggan", "Ekor", "Kg", "Harga/Kg", "Total", "Status", "Terbayar", "Sisa Piutang", "Keterangan"]];
+            dataPemasukan.forEach(i => wsPData.push([i.id, i.tanggal, i.nama, i.ekor, i.kilo, i.harga, i.total, i.status, i.terbayar, (i.total - i.terbayar), i.ket]));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(wsPData), "Pemasukan Penjualan");
+
+            let wsExData = [["ID", "Tanggal", "Kategori", "Penerima/Supplier", "Ekor", "Kg", "Harga", "Total", "Status", "Terbayar", "Sisa Utang", "Keterangan"]];
+            dataPengeluaran.forEach(i => wsExData.push([i.id, i.tanggal, i.kategori, i.nama, i.ekor, i.kilo, i.harga, i.total, i.status, i.terbayar, (i.kategori === 'Stok Ayam Masuk' ? i.total - i.terbayar : 0), i.ket]));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(wsExData), "Pengeluaran & Stok Masuk");
+
+            XLSX.writeFile(wb, "Rekap_Keuangan_ArRoyan.xlsx");
+        }
+
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(angka);
+        }
+
+        refreshAplikasi();
+    </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('Service Worker terdaftar!', reg))
+        .catch(err => console.log('Service Worker gagal:', err));
+    });
+  }
+</script>
+</body>
+</html>
